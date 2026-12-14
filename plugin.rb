@@ -73,12 +73,13 @@ class OmniAuth::Strategies::Sketchup
     # because you're not on a sketchup.com domain (and thus this will be broken).
     if request.cookies.has_key?(options.sso_cookie_name)
       response =
-        Excon.get(
-          options.userinfo_url,
-          headers: {
-            Authorization: request.cookies[options.sso_cookie_name].tr('"', ""),
-          },
-        )
+        Faraday
+          .new { |f| f.adapter FinalDestination::FaradayAdapter }
+          .get(
+            options.userinfo_url,
+            nil,
+            { "Authorization" => request.cookies[options.sso_cookie_name].tr('"', "") },
+          )
 
       @auth_data = MultiJson.load(response.body.to_s)
       super
